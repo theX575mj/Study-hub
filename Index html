@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business & Study Hub</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+* {
+box-sizing: border-box;
+}
+body {
+font-family: sans-serif;
+max-width: 520px;
+margin: 24px auto;
+padding: 16px;
+background: #dbeafe;
+}
+.card {
+background: #eff6ff;
+border: 2px solid #60a5fa;
+padding: 20px;
+border-radius: 12px;
+box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+margin-bottom: 16px;
+}
+h1, h2 {
+color: #1e3a8a;
+margin-top: 0;
+}
+h1 { font-size: 24px; }
+h2 { font-size: 18px; margin-bottom: 12px; }
+.timer-box {
+background: #ffffff;
+border: 1px solid #93c5fd;
+border-radius: 10px;
+padding: 16px;
+text-align: center;
+margin-bottom: 16px;
+}
+#timerDisplay {
+font-size: 36px;
+font-weight: bold;
+color: #1e3a8a;
+margin-bottom: 10px;
+}
+.timer-buttons {
+display: flex;
+justify-content: center;
+gap: 8px;
+}
+.controls, .filters, .row {
+display: flex;
+flex-wrap: wrap;
+gap: 8px;
+margin-bottom: 12px;
+}
+input, select, button {
+padding: 10px 12px;
+font-size: 14px;
+border-radius: 6px;
+border: 1px solid #93c5fd;
+min-height: 40px;
+}
+input {
+flex: 1 1 160px;
+width: 100%;
+max-width: 100%;
+background: #ffffff;
+}
+select {
+background: #ffffff;
+color: #1e3a8a;
+}
+button {
+background: #2563eb;
+color: white;
+border: none;
+cursor: pointer;
+}
+.filters button, .secondary-btn {
+background: #bfdbfe;
+color: #1e3a8a;
+}
+.filters button.active {
+background: #1d4ed8;
+color: white;
+}
+#progressText {
+font-size: 14px;
+font-weight: 600;
+color: #1e3a8a;
+margin: 0 0 12px 0;
+}
+ul {
+list-style: none;
+padding: 0;
+margin: 0;
+}
+li {
+display: flex;
+justify-content: space-between;
+align-items: center;
+background: #ffffff;
+border: 1px solid #bfdbfe;
+border-radius: 8px;
+padding: 10px 12px;
+margin: 8px 0;
+color: #1e293b;
+gap: 8px;
+}
+li span {
+cursor: pointer;
+flex: 1;
+word-break: break-word;
+}
+li.done span {
+text-decoration: line-through;
+color: #64748b;
+}
+.delete-btn {
+background: #ef4444;
+color: white;
+padding: 6px 10px;
+font-size: 12px;
+min-height: auto;
+}
+.file-link {
+color: #1d4ed8;
+font-weight: 600;
+text-decoration: none;
+font-size: 13px;
+}
+.admin-box {
+background: #dbeafe;
+border: 1px dashed #2563eb;
+border-radius: 8px;
+padding: 12px;
+margin-top: 12px;
+display: none;
+}
+.muted {
+font-size: 12px;
+color: #475569;
+margin: 4px 0 8px 0;
+}
+.chat-box {
+background: #ffffff;
+border: 1px solid #93c5fd;
+border-radius: 8px;
+padding: 10px;
+height: 200px;
+overflow-y: auto;
+margin-bottom: 12px;
+}
+.chat-msg {
+padding: 8px 10px;
+border-radius: 8px;
+margin-bottom: 8px;
+background: #f1f5f9;
+font-size: 14px;
+color: #1e293b;
+}
+.chat-msg.admin-msg {
+background: #dbeafe;
+border-left: 4px solid #2563eb;
+}
+.chat-meta {
+font-size: 11px;
+font-weight: 700;
+color: #1e3a8a;
+margin-bottom: 2px;
+}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>Business & Study Hub</h1>
+
+<div class="timer-box">
+<div id="timerDisplay">25:00</div>
+<div class="timer-buttons">
+<button onclick="startTimer()">Start</button>
+<button class="secondary-btn" onclick="pauseTimer()">Pause</button>
+<button class="secondary-btn" onclick="resetTimer()">Reset</button>
+</div>
+</div>
+
+<div class="controls">
+<input id="taskInput" type="text" placeholder="Add a task or study topic...">
+<select id="categorySelect">
+<option value="Business">Business</option>
+<option value="Study">Study</option>
+</select>
+<button onclick="addItem()">Add</button>
+</div>
+
+<div class="filters">
+<button class="active" onclick="filterItems('All', this)">All</button>
+<button onclick="filterItems('Business', this)">Business</button>
+<button onclick="filterItems('Study', this)">Study</button>
+</div>
+
+<p id="progressText">0 of 0 completed</p>
+<ul id="taskList"></ul>
+</div>
+
+<div class="card">
+<h2>Admin Updates & Shared Files</h2>
+<p id="syncStatus" class="muted"></p>
+
+<p class="muted">Latest Updates</p>
+<ul id="updatesList"></ul>
+
+<p class="muted" style="margin-top: 14px;">Study & Business Files</p>
+<ul id="filesList"></ul>
+
+<div style="margin-top: 14px;">
+<button id="adminToggleBtn" class="secondary-btn" onclick="toggleAdminLogin()">Admin Login</button>
+</div>
+
+<div id="adminLoginBox" class="admin-box">
+<p class="muted"><strong>Admin Sign In</strong></p>
+<div class="row">
+<input id="adminEmail" type="email" placeholder="Admin email">
+<input id="adminPassword" type="password" placeholder="Password">
+<button onclick="signInAdmin()">Sign In</button>
+</div>
+</div>
+
+<div id="adminBox" class="admin-box">
+<div class="row" style="justify-content: space-between; align-items: center;">
+<p class="muted" style="margin: 0;"><strong>Admin Controls</strong> (Signed in)</p>
+<button class="secondary-btn" style="min-height: auto; padding: 6px 10px;" onclick="signOutAdmin()">Log Out</button>
+</div>
+
+<div class="row" style="margin-top: 10px;">
+<input id="updateInput" type="text" placeholder="Post a new update or announcement...">
+<button onclick="postUpdate()">Post</button>
+</div>
+
+<div class="row">
+<input id="fileTitleInput" type="text" placeholder="File name (e.g. Week 2 Notes)">
+<input id="fileUrlInput" type="text" placeholder="Paste file link (Google Drive, etc.)">
+</div>
+<div class="row">
+<input id="filePicker" type="file">
+<button onclick="addFile()">Add File</button>
+</div>
+</div>
+</div>
+
+<div class="card">
+<h2>Admin & Student Chat</h2>
+<div id="chatBox" class="chat-box"></div>
+
+<div class="row">
+<input id="chatName" type="text" placeholder="Your name (e.g. Chanda)">
+<input id="chatInput" type="text" placeholder="Ask a question or reply...">
+<button onclick="sendMessage()">Send</button>
+</div>
+</div>
+
+<script>
+// --- Connected to your Supabase project ---
+const SUPABASE_URL = "https://fuchgnrizkizpcryqorn.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_ctnW4puGj7oh1wSk1OrX-g_GUtqLSGz";
+
+const useCloud =
+SUPABASE_URL !== "YOUR_SUPABASE_URL" &&
+SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY" &&
+window.supabase;
+
+const supabaseClient = useCloud
+? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+: null;
+
+document.getElementById("syncStatus").textContent = useCloud
+? "Connected to Supabase (Live real-time sync enabled)"
+: "Local preview mode (Add your Supabase keys to sync across devices)";
+
+// --- Focus Timer ---
+let timeLeft = 25 * 60;
+let timerId = null;
+
+function updateTimerDisplay() {
+const minutes = String(Math.floor(timeLeft / 60)).padStart(2, "0");
+const seconds = String(timeLeft % 60).padStart(2, "0");
+document.getElementById("timerDisplay").textContent = ${minutes}:${seconds};
+}
+
+function startTimer() {
+if (timerId !== null) return;
+timerId = setInterval(() => {
+if (timeLeft > 0) {
+timeLeft--;
+updateTimerDisplay();
+} else {
+pauseTimer();
+alert("Time's up! Take a short break.");
+}
+}, 1000);
+}
+
+function pauseTimer() {
+clearInterval(timerId);
+timerId = null;
+}
+
+function resetTimer() {
+pauseTimer();
+timeLeft = 25 * 60;
+updateTimerDisplay();
+}
+
+// --- Tasks ---
+let currentFilter = "All";
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+function saveTasks() {
+localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function updateProgress() {
+const completed = tasks.filter(task => task.done).length;
+document.getElementById("progressText").textContent =
+${completed} of ${tasks.length} completed;
+}
+
+function renderTasks() {
+const list = document.getElementById("taskList");
+list.innerHTML = "";
+
+tasks.forEach((task, index) => {
+if (currentFilter !== "All" && task.category !== currentFilter) return;
+
+const li = document.createElement("li");
+if (task.done) li.classList.add("done");
+
+const span = document.createElement("span");
+span.textContent = [${task.category}] ${task.text};
+span.onclick = () => {
+task.done = !task.done;
+saveTasks();
+renderTasks();
+};
+
+const delBtn = document.createElement("button");
+delBtn.textContent = "Delete";
+delBtn.className = "delete-btn";
+delBtn.onclick = () => {
+tasks.splice(index, 1);
+saveTasks();
+renderTasks();
+};
+
+li.appendChild(span);
+li.appendChild(delBtn);
+list.appendChild(li);
+});
+
+updateProgress();
+}
+
+function addItem() {
+const input = document.getElementById("taskInput");
+const category = document.getElementById("categorySelect").value;
+const text = input.value.trim();
+if (text === "") return;
+
+tasks.push({ text, category, done: false });
+saveTasks();
+renderTasks();
+input.value = "";
+}
+
+function filterItems(category, clickedButton) {
+currentFilter = category;
+document.querySelectorAll(".filters button").forEach(btn => {
+btn.classList.remove("active");
+});
+clickedButton.classList.add("active");
+renderTasks();
+}
+
+document.getElementById("taskInput").addEventListener("keydown", event => {
+if (event.key === "Enter") addItem();
+});
+
+// --- Admin Auth ---
+let isAdmin = false;
+
+function toggleAdminLogin() {
+const loginBox = document.getElementById("adminLoginBox");
+loginBox.style.display = loginBox.style.display === "block" ? "none" : "block";
+}
+
+async function signInAdmin() {
+const email = document.getElementById("adminEmail").value.trim();
+const password = document.getElementById("adminPassword").value;
+
+if (useCloud) {
+const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+if (error) {
+alert("Login failed: " + error.message);
+return;
+}
+} else if (!email && password !== "1234") {
+alert("In local mode, enter an email or use PIN 1234.");
+return;
+}
+
+isAdmin = true;
+document.getElementById("adminLoginBox").style.display = "none";
+document.getElementById("adminToggleBtn").style.display = "none";
+document.getElementById("adminBox").style.display = "block";
+loadUpdates();
+loadFiles();
+loadMessages();
+}
+
+async function signOutAdmin() {
+if (useCloud) await supabaseClient.auth.signOut();
+isAdmin = false;
+document.getElementById("adminBox").style.display = "none";
+document.getElementById("adminToggleBtn").style.display = "inline-block";
+loadUpdates();
+loadFiles();
+loadMessages();
+}
+
+// --- Admin Updates & Shared Files ---
+let updates = JSON.parse(localStorage.getItem("updates")) || [
+{ text: "Welcome! Check here for new study notes and updates.", date: "Today" }
+ ];
+let files = JSON.parse(localStorage.getItem("files")) || [];
+
+async function loadUpdates() {
+if (useCloud) {
+const { data, error } = await supabaseClient
+.from("updates")
+.select("*")
+.order("created_at", { ascending: false });
+if (!error && data) updates = data;
+}
+renderUpdates();
+}
+
+function renderUpdates() {
+const list = document.getElementById("updatesList");
+list.innerHTML = "";
+updates.forEach((item, index) => {
+const li = document.createElement("li");
+const dateLabel = item.created_at
+? new Date(item.created_at).toLocaleDateString()
+: item.date;
+
+const span = document.createElement("span");
+span.textContent = ${item.text} (${dateLabel});
+li.appendChild(span);
+
+if (isAdmin) {
+const delBtn = document.createElement("button");
+delBtn.textContent = "Delete";
+delBtn.className = "delete-btn";
+delBtn.onclick = async () => {
+if (useCloud && item.id) {
+const { error } = await supabaseClient.from("updates").delete().eq("id", item.id);
+if (error) alert("Delete failed: " + error.message);
+else loadUpdates();
+} else {
+updates.splice(index, 1);
+localStorage.setItem("updates", JSON.stringify(updates));
+renderUpdates();
+}
+};
+li.appendChild(delBtn);
+}
+list.appendChild(li);
+});
+}
+
+async function postUpdate() {
+const input = document.getElementById("updateInput");
+const text = input.value.trim();
+if (text === "") return;
+
+if (useCloud) {
+const { error } = await supabaseClient.from("updates").insert([{ text }]);
+if (error) {
+alert("Could not post update: " + error.message);
+return;
+}
+input.value = "";
+loadUpdates();
+} else {
+const date = new Date().toLocaleDateString();
+updates.unshift({ text, date });
+localStorage.setItem("updates", JSON.stringify(updates));
+input.value = "";
+renderUpdates();
+}
+}
+
+async function loadFiles() {
+if (useCloud) {
+const { data, error } = await supabaseClient
+.from("files")
+.select("*")
+.order("created_at", { ascending: false });
+if (!error && data) files = data;
+}
+renderFiles();
+}
+
+function renderFiles() {
+const list = document.getElementById("filesList");
+list.innerHTML = "";
+
+if (files.length === 0) {
+const li = document.createElement("li");
+li.textContent = "No files added yet.";
+list.appendChild(li);
+return;
+}
+
+files.forEach((file, index) => {
+const li = document.createElement("li");
+const span = document.createElement("span");
+span.textContent = file.title;
+
+const link = document.createElement("a");
+link.href = file.url;
+link.target = "_blank";
+link.className = "file-link";
+link.textContent = "Open File";
+
+li.appendChild(span);
+li.appendChild(link);
+
+if (isAdmin) {
+const delBtn = document.createElement("button");
+delBtn.textContent = "Delete";
+delBtn.className = "delete-btn";
+delBtn.onclick = async () => {
+if (useCloud && file.id) {
+const { error } = await supabaseClient.from("files").delete().eq("id", file.id);
+if (error) alert("Delete failed: " + error.message);
+else loadFiles();
+} else {
+files.splice(index, 1);
+localStorage.setItem("files", JSON.stringify(files));
+renderFiles();
+}
+};
+li.appendChild(delBtn);
+}
+list.appendChild(li);
+});
+}
+
+async function addFile() {
+const titleInput = document.getElementById("fileTitleInput");
+const urlInput = document.getElementById("fileUrlInput");
+const filePicker = document.getElementById("filePicker");
+
+let title = titleInput.value.trim();
+let url = urlInput.value.trim();
+
+if (filePicker.files.length > 0) {
+const picked = filePicker.files[0];
+if (!title) title = picked.name;
+
+if (useCloud) {
+const safeName = picked.name.replace(/[^a-zA-Z0-9._-]/g, "");
+const filePath = ${Date.now()}${safeName};
+const { error } = await supabaseClient.storage
+.from("study-files")
+.upload(filePath, picked);
+if (error) {
+alert("Upload failed: " + error.message);
+return;
+}
+const { data } = supabaseClient.storage
+.from("study-files")
+.getPublicUrl(filePath);
+url = data.publicUrl;
+} else {
+url = URL.createObjectURL(picked);
+}
+}
+
+if (!title || !url) {
+alert("Please enter a file name and either paste a link or choose a file.");
+return;
+}
+
+if (useCloud) {
+const { error } = await supabaseClient.from("files").insert([{ title, url }]);
+if (error) {
+alert("Could not save file: " + error.message);
+return;
+}
+loadFiles();
+} else {
+files.unshift({ title, url });
+localStorage.setItem("files", JSON.stringify(files));
+renderFiles();
+}
+
+titleInput.value = "";
+urlInput.value = "";
+filePicker.value = "";
+}
+
+// --- Admin & Student Chat ---
+let messages = JSON.parse(localStorage.getItem("chatMessages")) || [
+{ sender: "Admin", role: "admin", text: "Hi everyone! Ask any study or business questions here.", time: "Today" }
+ ];
+
+async function loadMessages() {
+if (useCloud) {
+const { data, error } = await supabaseClient
+.from("messages")
+.select("*")
+.order("created_at", { ascending: true });
+if (!error && data) messages = data;
+}
+renderMessages();
+}
+
+function renderMessages() {
+const box = document.getElementById("chatBox");
+box.innerHTML = "";
+
+messages.forEach(msg => {
+const div = document.createElement("div");
+div.className = msg.role === "admin" ? "chat-msg admin-msg" : "chat-msg";
+
+const timeLabel = msg.created_at
+? new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+: msg.time;
+
+const meta = document.createElement("div");
+meta.className = "chat-meta";
+meta.textContent = ${msg.sender} • ${timeLabel};
+
+const body = document.createElement("div");
+body.textContent = msg.text;
+
+div.appendChild(meta);
+div.appendChild(body);
+box.appendChild(div);
+});
+
+box.scrollTop = box.scrollHeight;
+}
+
+async function sendMessage() {
+const nameInput = document.getElementById("chatName");
+const msgInput = document.getElementById("chatInput");
+const text = msgInput.value.trim();
+if (text === "") return;
+
+const sender = isAdmin ? "Admin" : (nameInput.value.trim() || "Student");
+const role = isAdmin ? "admin" : "student";
+
+if (useCloud) {
+const { error } = await supabaseClient.from("messages").insert([{ sender, role, text }]);
+if (error) {
+alert("Could not send message: " + error.message);
+return;
+}
+msgInput.value = "";
+loadMessages();
+} else {
+const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+messages.push({ sender, role, text, time });
+localStorage.setItem("chatMessages", JSON.stringify(messages));
+msgInput.value = "";
+renderMessages();
+}
+}
+
+document.getElementById("chatInput").addEventListener("keydown", event => {
+if (event.key === "Enter") sendMessage();
+});
+
+// --- Real-Time Live Sync (when connected to Supabase) ---
+if (useCloud) {
+supabaseClient
+.channel("hub-live")
+.on("postgres_changes", { event: "", schema: "public", table: "updates" }, loadUpdates)
+.on("postgres_changes", { event: "", schema: "public", table: "files" }, loadFiles)
+.on("postgres_changes", { event: "*", schema: "public", table: "messages" }, loadMessages)
+.subscribe();
+}
+
+renderTasks();
+loadUpdates();
+loadFiles();
+loadMessages();
+</script>
+</body>
+</html>
